@@ -1,12 +1,12 @@
 # AFK
 
-Ein Bildschirmschoner als Webseite: 25 Szenen, live im Browser berechnet. Zu sehen auf [afk.pr1m3.de](https://afk.pr1m3.de).
+Ein Bildschirmschoner als Webseite: 31 Szenen, live im Browser berechnet. Zu sehen auf [afk.pr1m3.de](https://afk.pr1m3.de).
 
 | Welt | Szenen |
 | --- | --- |
-| Anime | Mondklinge, Neonstadt, Aura, Kometennacht |
-| Gaming | Pixel-Ritter, Arcade-Schlacht, Retro-Raser, Gravbahn |
-| Kosmos und Natur | Schwarzes Loch, Orbit, Galaxie, Vulkan, Schneegipfel, Sturm auf See, Tiefsee, Warp, Polarlicht, Wolkenflug, Gewitterregen, Flüssige Seide |
+| Anime | Mondklinge, Neonstadt, Aura, Kometennacht, Drachenflug, Duell im Schnee, Mech im Regen |
+| Gaming | Pixel-Ritter, Arcade-Schlacht, Retro-Raser, Gravbahn, Pixel-Rennen |
+| Kosmos und Natur | Schwarzes Loch, Orbit, Galaxie, Vulkan, Schneegipfel, Sturm auf See, Tiefsee, Versunkene Ruinen, Gewitterzelle, Warp, Polarlicht, Wolkenflug, Gewitterregen, Flüssige Seide |
 | Farb-Hintergründe | Farbfluss, Lavalampe, Lichtwellen, Würfelmeer, Kaleidoskop |
 
 Dazu bewegte eigene Fotos.
@@ -17,7 +17,12 @@ Dazu bewegte eigene Fotos.
 - **Uhr:** schlank, kräftig, digital, mit Zeigern oder in Worten, dazu Platz, Größe, eigener Text und Countdown
 - **Bild:** Tempo, Helligkeit, Lichtschein, Filmkorn, Kinobalken, nachts dunkler, Blitze aus, Qualität 720p, 2K, 4K oder 8K
 - **Ablauf:** Welten, Favoriten, Wechselzeit, zufällige Reihenfolge, Portal oder weiches Überblenden
+- **Listen:** eigene Abläufe mit Dauer und Farbthema je Szene, teilbar per Link
+- **Licht und Wetter:** Licht nach Tageszeit, dazu Schnee, Regen, Laub, Blüten oder Glühwürmchen, auf Wunsch passend zur Jahreszeit
 - **Klang:** passend zur Szene, vollständig im Browser erzeugt
+- **Musik:** Szenen reagieren auf das Mikrofon oder den Ton eines Browser-Tabs. Ausgewertet wird nur auf dem Gerät, nichts wird aufgenommen oder übertragen.
+- **Mehrere Bildschirme:** ein gemeinsames Bild über alle offenen AFK-Fenster (Menü „Mehr“)
+- **App:** installierbar und offline nutzbar
 - **Eigene Fotos:** langsam bewegt, bleiben im Browser
 
 ## Bedienung
@@ -50,7 +55,8 @@ Eine Szene direkt öffnen: Kennung anhängen, z. B. `https://afk.pr1m3.de/#polar
 
 - Statische Dateien, kein Build, keine Abhängigkeiten, keine Anfragen an fremde Server
 - Szenen als GLSL-Shader (WebGL 1), Pixel-Spiele, Figur, Auto, Bäume und Schilder auf 2D-Leinwänden
-- Farbthema, Lichtschein und Filmkorn in einer Nachbearbeitung
+- Farbthema, Licht, Wetter, Lichtschein und Filmkorn in einer Nachbearbeitung
+- `sw.js` hält die Seite offline bereit. Bei jeder Änderung an `index.html` den Namen in `LAGER` ändern.
 - Einstellungen liegen im `localStorage`, eigene Fotos in der `IndexedDB` des Browsers
 
 Lokal starten: `index.html` im Browser öffnen.

@@ -1,16 +1,43 @@
 {
+  "id": "/",
   "name": "AFK Bildschirmschoner",
   "short_name": "AFK",
+  "description": "Animierte Szenen für den Bildschirm, wenn du gerade weg bist.",
   "lang": "de",
   "start_url": "./",
+  "scope": "./",
   "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
   "background_color": "#05070c",
   "theme_color": "#05070c",
+  "categories": [
+    "entertainment",
+    "personalization"
+  ],
   "icons": [
     {
       "src": "favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml"
+    },
+    {
+      "src": "symbol-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "symbol-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "symbol-rand-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
