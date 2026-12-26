@@ -15,7 +15,7 @@ Dazu bewegte eigene Fotos.
 
 - **Farben:** 15 Farbthemen für alle Szenen, darunter „Farbspiel“, „Nach Tageszeit“ und drei eigene Farben
 - **Uhr:** schlank, kräftig, digital, mit Zeigern oder in Worten, dazu Platz, Größe, eigener Text und Countdown
-- **Bild:** Tempo, Helligkeit, Lichtschein, Filmkorn, Kinobalken, nachts dunkler, Blitze aus, Qualität bis 16K
+- **Bild:** Tempo, Helligkeit, Lichtschein, Filmkorn, Kinobalken, nachts dunkler, Blitze aus, Qualität 720p, 2K, 4K oder 8K
 - **Ablauf:** Welten, Favoriten, Wechselzeit, zufällige Reihenfolge, Portal oder weiches Überblenden
 - **Klang:** passend zur Szene, vollständig im Browser erzeugt
 - **Eigene Fotos:** langsam bewegt, bleiben im Browser
@@ -42,7 +42,8 @@ Eine Szene direkt öffnen: Kennung anhängen, z. B. `https://afk.pr1m3.de/#polar
 ## Bildqualität
 
 - **Automatisch:** Auflösung und Kantenglättung passen sich der Grafikkarte an.
-- **4K, 8K, 16K:** Jeder Bildpunkt wird so oft abgetastet, wie es der gewählten Auflösung entspricht (bis 64-mal). Schafft die Grafikkarte das nicht flüssig, rechnet sie im Lauf mit weniger Abtastungen.
+- **720p, 2K, 4K, 8K:** So groß wird gerechnet, höchstens. Liegt die Wahl über der Bildschirmauflösung, wird jeder Bildpunkt entsprechend öfter abgetastet (bis 64-mal).
+- **Flüssig zuerst:** Ein Regler misst Bildabstand und, wo möglich, die Zeit der Grafikkarte. Er wählt je Szene die höchste Bildgüte, die ohne Aussetzer läuft, und merkt sie sich. Kleiner gerechnete Bilder werden scharf hochgerechnet.
 - **Pause:** Das Standbild wird Schritt für Schritt bis zur vollen Stufe nachgerechnet. Den Stand zeigt das Menü unter „Mehr“.
 
 ## Technik
