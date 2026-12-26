@@ -1,0 +1,16 @@
+{
+  "name": "AFK Bildschirmschoner",
+  "short_name": "AFK",
+  "lang": "de",
+  "start_url": "./",
+  "display": "fullscreen",
+  "background_color": "#05070c",
+  "theme_color": "#05070c",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
