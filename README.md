@@ -1,24 +1,28 @@
 # AFK
 
-Ein Bildschirmschoner als Webseite: 31 Szenen, live im Browser berechnet. Zu sehen auf [afk.pr1m3.de](https://afk.pr1m3.de).
+Ein Bildschirmschoner als Webseite: 38 Szenen, live im Browser berechnet. Zu sehen auf [afk.pr1m3.de](https://afk.pr1m3.de).
 
 | Welt | Szenen |
 | --- | --- |
 | Anime | Mondklinge, Neonstadt, Aura, Kometennacht, Drachenflug, Duell im Schnee, Mech im Regen |
 | Gaming | Pixel-Ritter, Arcade-Schlacht, Retro-Raser, Gravbahn, Pixel-Rennen |
 | Kosmos und Natur | Schwarzes Loch, Orbit, Galaxie, Vulkan, Schneegipfel, Sturm auf See, Tiefsee, Versunkene Ruinen, Gewitterzelle, Warp, Polarlicht, Wolkenflug, Gewitterregen, Flüssige Seide |
+| Jahreszeiten | Silvesterhimmel, Weihnachtsdorf, Himmelslaternen, Frühlingsfeld, Sommerstrand, Herbstsee, Spuknacht |
 | Farb-Hintergründe | Farbfluss, Lavalampe, Lichtwellen, Würfelmeer, Kaleidoskop |
 
 Dazu bewegte eigene Fotos.
 
 ## Funktionen
 
+- **Silvester:** ab 23:55 Uhr wechselt AFK zum Silvesterhimmel, zählt die letzte Minute herunter und lässt um Mitternacht die Jahreszahl als Feuerwerk aufsteigen. Vorab ausprobieren: Menü „Mehr“, „Jahreswechsel proben“ (November bis Januar)
+- **Festtage:** passende Szene zum Start an Nikolaus, Weihnachten, Silvester, Neujahr und Halloween, abschaltbar unter „Bild“
+- **Passt gerade:** eigene Auswahl mit Szenen zur Jahreszeit
 - **Farben:** 15 Farbthemen für alle Szenen, darunter „Farbspiel“, „Nach Tageszeit“ und drei eigene Farben
 - **Uhr:** schlank, kräftig, digital, mit Zeigern oder in Worten, dazu Platz, Größe, eigener Text und Countdown
-- **Bild:** Tempo, Helligkeit, Lichtschein, Filmkorn, Kinobalken, nachts dunkler, Blitze aus, Qualität 720p, 2K, 4K oder 8K
-- **Ablauf:** Welten, Favoriten, Wechselzeit, zufällige Reihenfolge, Portal oder weiches Überblenden
+- **Bild:** Kamerafahrt, Tempo, Helligkeit, Lichtschein, Filmkorn, Kinobalken, nachts dunkler, Blitze aus, Qualität 720p, 2K, 4K oder 8K
+- **Ablauf:** Welten, Favoriten, Wechselzeit, zufällige Reihenfolge, sechs Übergänge (Portal, weich, Glut, Lichtklinge, Kacheln, Tinte), auf Wunsch abwechselnd
 - **Listen:** eigene Abläufe mit Dauer und Farbthema je Szene, teilbar per Link
-- **Licht und Wetter:** Licht nach Tageszeit, dazu Schnee, Regen, Laub, Blüten oder Glühwürmchen, auf Wunsch passend zur Jahreszeit
+- **Licht und Wetter:** Licht nach Tageszeit, dazu Schnee, Regen, Laub, Blüten, Glühwürmchen, Konfetti oder Funkenflug, auf Wunsch passend zur Jahreszeit
 - **Klang:** passend zur Szene, vollständig im Browser erzeugt
 - **Musik:** Szenen reagieren auf das Mikrofon oder den Ton eines Browser-Tabs. Ausgewertet wird nur auf dem Gerät, nichts wird aufgenommen oder übertragen.
 - **Mehrere Bildschirme:** ein gemeinsames Bild über alle offenen AFK-Fenster (Menü „Mehr“)
@@ -42,7 +46,7 @@ Dazu bewegte eigene Fotos.
 
 Eine Szene direkt öffnen: Kennung anhängen, z. B. `https://afk.pr1m3.de/#polar`.
 
-**Hinweis:** Einige Szenen und das Portal enthalten helle Lichteffekte und Blitze. „Blitze aus“ steht im Menü unter „Bild“.
+**Hinweis:** Einige Szenen (auch das Feuerwerk) und Übergänge enthalten helle Lichteffekte und Blitze. „Blitze aus“ steht im Menü unter „Bild“.
 
 ## Bildqualität
 
@@ -64,7 +68,7 @@ Lokal starten: `index.html` im Browser öffnen.
 ### Eigene Szene hinzufügen
 
 1. In `index.html` einen Block `<script id="name" type="x-shader">` mit `vec3 scene(vec2 p)` anlegen. `T` ist die Zeit, `S` ein Zufallswert, `cA` bis `cD` sind die Farben des Themas, `F` ist 0 bei „Blitze aus“. Hilfsfunktionen stehen im Block `lib`.
-2. In `list` eintragen: `['name','Anzeigename',Tempo,'anime|game|natur|farbe']`.
+2. In `list` eintragen: `['name','Anzeigename',Tempo,'anime|game|natur|jahr|farbe']`.
 
 ## Lizenz
 

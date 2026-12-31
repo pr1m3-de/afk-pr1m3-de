@@ -1,5 +1,5 @@
 // Haelt AFK offline bereit. Online kommt die Seite immer frisch aus dem Netz.
-const LAGER='afk-d8ef46e5ab',DATEIEN=['./','manifest.webmanifest','favicon.svg','symbol-192.png','symbol-512.png','symbol-rand-512.png','schrift/sora-latin-200-normal.woff2','schrift/sora-latin-400-normal.woff2','schrift/sora-latin-600-normal.woff2'];
+const LAGER='afk-b61ae7c1e7',DATEIEN=['./','manifest.webmanifest','favicon.svg','symbol-192.png','symbol-512.png','symbol-rand-512.png','schrift/sora-latin-200-normal.woff2','schrift/sora-latin-400-normal.woff2','schrift/sora-latin-600-normal.woff2'];
 addEventListener('install',e=>e.waitUntil(caches.open(LAGER).then(c=>c.addAll(DATEIEN)).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('afk-')&&n!==LAGER).map(n=>caches.delete(n)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{
