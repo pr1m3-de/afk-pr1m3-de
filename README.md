@@ -53,19 +53,20 @@ Eine Szene direkt öffnen: Kennung anhängen, z. B. `https://afk.pr1m3.de/#polar
 
 - **Automatisch:** Auflösung und Kantenglättung passen sich der Grafikkarte an.
 - **720p, 2K, 4K, 8K:** So groß wird gerechnet, höchstens. Liegt die Wahl über der Bildschirmauflösung, wird jeder Bildpunkt entsprechend öfter abgetastet (bis 64-mal).
-- **Flüssig zuerst:** Ein Regler misst Bildabstand und, wo möglich, die Zeit der Grafikkarte. Er wählt je Szene die höchste Bildgüte, die ohne Aussetzer läuft, und merkt sie sich. Kleiner gerechnete Bilder werden scharf hochgerechnet.
+- **Automatisch flüssig, feste Wahl scharf:** Ein Regler misst Bildabstand und, wo möglich, die Zeit der Grafikkarte. Automatisch wählt er je Szene die höchste Bildgüte, die ohne Aussetzer läuft, und merkt sie sich. Bei fester Qualität bleibt das Bild scharf, auf langsamen Geräten sinkt dafür die Bildrate. Kleiner gerechnete Bilder werden scharf hochgerechnet.
 - **Pause:** Das Standbild wird Schritt für Schritt bis zur vollen Stufe nachgerechnet. Den Stand zeigt das Menü unter „Mehr“.
 
 ## Technik
 
 - Statische Dateien, kein Build, keine Abhängigkeiten, keine Anfragen an fremde Server
 - Szenen als GLSL-Shader (WebGL 1), Pixel-Spiele, Figur, Auto, Bäume und Schilder auf 2D-Leinwänden
-- Welt „Ruhe“: Kulissen als 3D-Modelle vorab mit echter Lichtberechnung gerendert (`bilder/`, erst bei Bedarf geladen), Bewegung, Wasser und Wetter im Shader. Das Kaminfeuer ist eine kleine Strömungsrechnung auf der Grafikkarte.
+- Welten „Ruhe“ und „Jahreszeiten“: Kulissen als 3D-Modelle vorab mit echter Lichtberechnung gerendert (`bilder/`, erst bei Bedarf geladen), Bewegung, Wasser und Wetter im Shader. Das Kaminfeuer ist eine kleine Strömungsrechnung auf der Grafikkarte.
+- Freie Vorlagen (CC0) in den gerenderten Kulissen: Steine, Felsen, Statue, Tor, Laterne, Baum und Himmelslicht von [Poly Haven](https://polyhaven.com), Häuser, Grabsteine und Personen von [Mint](https://mint.gg/free-3d-models).
 - Farbthema, Licht, Wetter, Lichtschein und Filmkorn in einer Nachbearbeitung
 - `sw.js` hält die Seite offline bereit. Bei jeder Änderung an `index.html` den Namen in `LAGER` ändern.
 - Einstellungen liegen im `localStorage`, eigene Fotos in der `IndexedDB` des Browsers
 
-Lokal starten: im Ordner `python3 -m http.server` ausführen und `http://localhost:8000` öffnen. Ohne Webserver läuft alles außer der Welt „Ruhe“.
+Lokal starten: im Ordner `python3 -m http.server` ausführen und `http://localhost:8000` öffnen. Ohne Webserver läuft alles außer den Welten „Ruhe“ und „Jahreszeiten“.
 
 ### Eigene Szene hinzufügen
 
