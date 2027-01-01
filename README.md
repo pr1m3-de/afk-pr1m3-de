@@ -60,11 +60,12 @@ Eine Szene direkt öffnen: Kennung anhängen, z. B. `https://afk.pr1m3.de/#polar
 
 - Statische Dateien, kein Build, keine Abhängigkeiten, keine Anfragen an fremde Server
 - Szenen als GLSL-Shader (WebGL 1), Pixel-Spiele, Figur, Auto, Bäume und Schilder auf 2D-Leinwänden
+- Welt „Ruhe“: Kulissen als 3D-Modelle vorab mit echter Lichtberechnung gerendert (`bilder/`, erst bei Bedarf geladen), Bewegung, Wasser und Wetter im Shader. Das Kaminfeuer ist eine kleine Strömungsrechnung auf der Grafikkarte.
 - Farbthema, Licht, Wetter, Lichtschein und Filmkorn in einer Nachbearbeitung
 - `sw.js` hält die Seite offline bereit. Bei jeder Änderung an `index.html` den Namen in `LAGER` ändern.
 - Einstellungen liegen im `localStorage`, eigene Fotos in der `IndexedDB` des Browsers
 
-Lokal starten: `index.html` im Browser öffnen.
+Lokal starten: im Ordner `python3 -m http.server` ausführen und `http://localhost:8000` öffnen. Ohne Webserver läuft alles außer der Welt „Ruhe“.
 
 ### Eigene Szene hinzufügen
 
