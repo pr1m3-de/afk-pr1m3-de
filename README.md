@@ -1,6 +1,6 @@
 # AFK
 
-Ein Bildschirmschoner als Webseite: 38 Szenen, live im Browser berechnet. Zu sehen auf [afk.pr1m3.de](https://afk.pr1m3.de).
+Ein Bildschirmschoner als Webseite: 48 Szenen, live im Browser berechnet. Zu sehen auf [afk.pr1m3.de](https://afk.pr1m3.de).
 
 | Welt | Szenen |
 | --- | --- |
@@ -8,6 +8,7 @@ Ein Bildschirmschoner als Webseite: 38 Szenen, live im Browser berechnet. Zu seh
 | Gaming | Pixel-Ritter, Arcade-Schlacht, Retro-Raser, Gravbahn, Pixel-Rennen |
 | Kosmos und Natur | Schwarzes Loch, Orbit, Galaxie, Vulkan, Schneegipfel, Sturm auf See, Tiefsee, Versunkene Ruinen, Gewitterzelle, Warp, Polarlicht, Wolkenflug, Gewitterregen, Flüssige Seide |
 | Jahreszeiten | Silvesterhimmel, Weihnachtsdorf, Himmelslaternen, Frühlingsfeld, Sommerstrand, Herbstsee, Spuknacht |
+| Ruhe | Baum im Wind (Frühling, Sommer, Herbst, Winter und als Jahreslauf), Kaminfeuer, Kerzenschein, Aquarium, Koiteich, Wasserfall |
 | Farb-Hintergründe | Farbfluss, Lavalampe, Lichtwellen, Würfelmeer, Kaleidoskop |
 
 Dazu bewegte eigene Fotos.
@@ -68,7 +69,7 @@ Lokal starten: `index.html` im Browser öffnen.
 ### Eigene Szene hinzufügen
 
 1. In `index.html` einen Block `<script id="name" type="x-shader">` mit `vec3 scene(vec2 p)` anlegen. `T` ist die Zeit, `S` ein Zufallswert, `cA` bis `cD` sind die Farben des Themas, `F` ist 0 bei „Blitze aus“. Hilfsfunktionen stehen im Block `lib`.
-2. In `list` eintragen: `['name','Anzeigename',Tempo,'anime|game|natur|jahr|farbe']`.
+2. In `list` eintragen: `['name','Anzeigename',Tempo,'anime|game|natur|jahr|ruhe|farbe']`.
 
 ## Lizenz
 
