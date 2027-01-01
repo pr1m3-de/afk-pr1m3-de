@@ -61,6 +61,7 @@ Eine Szene direkt öffnen: Kennung anhängen, z. B. `https://afk.pr1m3.de/#polar
 - Statische Dateien, kein Build, keine Abhängigkeiten, keine Anfragen an fremde Server
 - Szenen als GLSL-Shader (WebGL 1), Pixel-Spiele, Figur, Auto, Bäume und Schilder auf 2D-Leinwänden
 - Welten „Ruhe“ und „Jahreszeiten“: Kulissen als 3D-Modelle vorab mit echter Lichtberechnung gerendert (`bilder/`, erst bei Bedarf geladen), Bewegung, Wasser und Wetter im Shader. Das Kaminfeuer ist eine kleine Strömungsrechnung auf der Grafikkarte.
+- „Gewitterregen“: Jeder Tropfen wird einzeln berechnet. Berühren sich zwei, fließen sie zu einem zusammen, werden sie zu schwer, laufen sie los und wischen eine Spur frei.
 - Freie Vorlagen (CC0) in den gerenderten Kulissen: Steine, Felsen, Statue, Tor, Laterne, Baum und Himmelslicht von [Poly Haven](https://polyhaven.com), Häuser, Grabsteine und Personen von [Mint](https://mint.gg/free-3d-models).
 - Farbthema, Licht, Wetter, Lichtschein und Filmkorn in einer Nachbearbeitung
 - `sw.js` hält die Seite offline bereit. Bei jeder Änderung an `index.html` den Namen in `LAGER` ändern.
