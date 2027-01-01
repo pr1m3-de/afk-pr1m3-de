@@ -221,8 +221,9 @@ const vec3 M_=vec3(1.2,0.,21.);
 float hoch(vec3 q,int n){float y=q.y,r=length(q.xz);if(y<.95||y>12.4)return 0.;
   float R_=mix(1.9,6.6,smoothstep(1.15,2.75,y));R_=mix(R_,4.5,smoothstep(3.,5.6,y));R_=mix(R_,17.,smoothstep(7.4,10.6,y)*smoothstep(7.4,10.6,y));
   float b=R_-r;if(b<-3.2)return 0.;float un=smoothstep(4.6,2.4,y);
+  float am=mix(3.9,1.7,un)*mix(1.,.55,smoothstep(9.,10.6,y));if(b+.94*am+.35*un<=0.)return 0.; // ausser Reichweite des Rauschens
   vec2 w=rot(T*.021)*q.xz;vec3 s=vec3(w*.5,y*mix(.62,2.3,un)+r*un*.55)+S;
-  float k=f3(s,n),am=mix(3.9,1.7,un)*mix(1.,.55,smoothstep(9.,10.6,y));
+  float k=f3(s,n);
   float d=b+(k-.47)*2.*am+un*.35*sin(y*9.+r*1.3+k*6.);
   return clamp(d*.75,0.,1.)*smoothstep(1.,1.35+.25*k,y)*smoothstep(12.3,10.9,y+k);}
 float zuck(float k,out vec3 wo){float g=floor(T*.42+k*.37),f=fract(T*.42+k*.37),h=h1(vec2(g,k+S));wo=vec3((h1(vec2(g,k+3.))-.5)*8.,2.6+5.5*h1(vec2(g,k+5.)),(h1(vec2(g,k+7.))-.7)*5.);
@@ -499,9 +500,13 @@ vec3 aurora(vec3 d,float N_){
   return c*(52./N_)*.085*smoothstep(-.01,.2,d.y)*(1.+.25*sin(T*.3));
 }
 float mt(vec2 q,float L){return (ter(q*.62+vec2(3.,0),L)-.72)*smoothstep(4.5,11.,q.y)*1.55-.25;}
+float mtm(vec2 q,float y){ // wie mt(q,9.), bricht hoch ueber dem Berg frueher ab
+  float g=smoothstep(4.5,11.,q.y)*1.55;if(g<=0.)return -.25;vec2 p=(q*.62+vec2(3.,0))*.3+S,d=vec2(0);float a=0.,b=1.;
+  for(int i=0;i<9;i++){vec3 k=nd(p);d+=k.yz;a+=b*(k.x-.5)/(1.+dot(d,d));b*=.5;if(i==3){float h=(a*3.1+.63)*g-.25;if(y-h>.2*g+.2)return h;}p=mat2(.8,-.6,.6,.8)*p*2.;}
+  return (a*3.1+.63)*g-.25;}
 vec4 berg(vec3 d){ // echte Bergkette am anderen Ufer
   float t=5.;bool hit=false;vec3 o=vec3(0,.05,0);
-  for(int i=0;i<95;i++){vec3 q=o+d*t;float h=q.y-mt(q.xz,9.);if(h<.0012*t){hit=true;break;}if(t>26.||q.y>3.8)break;t+=max(h*.42,.006*t);}
+  for(int i=0;i<95;i++){vec3 q=o+d*t;float h=q.y-mtm(q.xz,q.y);if(h<.0012*t){hit=true;break;}if(t>26.||q.y>3.8)break;t+=max(h*.42,.006*t);}
   if(!hit)return vec4(0);
   vec3 q=o+d*t;float e=.0014*t,L=11.-log2(max(t/9.,1.));vec3 n=normalize(vec3(mt(q.xz-vec2(e,0),L)-mt(q.xz+vec2(e,0),L),2.*e,mt(q.xz-vec2(0,e),L)-mt(q.xz+vec2(0,e),L)));
   float g=f2(q.xz*9.,5),sn=smoothstep(.42,.66,n.y+.3*(g-.5)+.1*q.y);
@@ -854,6 +859,10 @@ vec3 scene(vec2 p){
 float tg(vec2 p,float L){p=p*.3+S;float a=0.,b=1.;vec2 d=vec2(0);
   for(int i=0;i<13;i++){float w=clamp(L-float(i),0.,1.);if(w<=0.)break;vec3 k=nd(p);d+=k.yz*w;a+=b*w*k.x/(1.+dot(d,d));b*=.5;p=mat2(.8,-.6,.6,.8)*p*2.;}
   return a*3.1;}
+// wie tg, hoert aber auf, sobald der Blickpunkt y sicher hoch ueber dem Gelaende liegt
+float tgm(vec2 p,float y,float L){p=p*.3+S;float a=0.,b=1.;vec2 d=vec2(0);
+  for(int i=0;i<9;i++){float w=clamp(L-float(i),0.,1.);if(w<=0.)break;vec3 k=nd(p);d+=k.yz*w;a+=b*w*k.x/(1.+dot(d,d));b*=.5;if(i==3&&y-a*3.1>.75)return (a+b)*3.1;p=mat2(.8,-.6,.6,.8)*p*2.;}
+  return a*3.1;}
 vec3 sun(){return normalize(vec3(.86,.37,.42));}
 vec3 heaven(vec3 d){float y=max(d.y,0.),s=max(dot(d,sun()),0.);
   vec3 c=mix(vec3(.93,.62,.47),vec3(.36,.45,.68),smoothstep(0.,.2,y));c=mix(c,vec3(.07,.15,.38),smoothstep(.12,.75,y));
@@ -868,12 +877,12 @@ vec3 scene(vec2 p){
   float ya=.26*sin(T*.021)+.1;vec3 f=normalize(vec3(sin(ya),-.24,cos(ya))),r=normalize(cross(vec3(.03*sin(T*.03),1,0),f)),u=cross(f,r);
   vec3 d=normalize(f*1.55+r*p.x+u*p.y),sky=heaven(d),c=sky;
   float t=.12,lt=t,h=1.,px=1.3/R.y;bool hit=false;
-  for(int i=0;i<190;i++){vec3 q=o+d*t;if(q.y>4.9&&d.y>0.)break;h=q.y-tg(q.xz,8.5);if(h<0.){hit=true;break;}if(t>36.)break;lt=t;t+=max(h*.36,.0016*t);}
+  for(int i=0;i<190;i++){vec3 q=o+d*t;if(q.y>4.9&&d.y>0.)break;h=q.y-tgm(q.xz,q.y,8.5);if(h<0.){hit=true;break;}if(t>36.)break;lt=t;t+=max(h*.36,.0016*t);}
   if(hit){
     for(int i=0;i<7;i++){float m=.5*(lt+t);vec3 q=o+d*m;if(q.y<tg(q.xz,8.5))t=m;else lt=m;} // Treffer genau einkreisen
     t=.5*(lt+t);vec3 q=o+d*t;float fp=t*px,L=clamp(log2(1./(.3*1.25*fp)),3.,13.),e=max(fp*.55,.0004);
     vec3 n=normalize(vec3(tg(q.xz-vec2(e,0),L)-tg(q.xz+vec2(e,0),L),2.*e,tg(q.xz-vec2(0,e),L)-tg(q.xz+vec2(0,e),L)));
-    float sh=1.,ts=.03;for(int i=0;i<34;i++){vec3 w=q+s*ts;float k=w.y-tg(w.xz,6.);sh=min(sh,.5+9.*k/ts);ts*=1.17;ts+=.012;if(w.y>4.6)break;}sh=smoothstep(0.,1.,sh);
+    float sh=1.,ts=.03;for(int i=0;i<34;i++){vec3 w=q+s*ts;float k=w.y-tgm(w.xz,w.y,6.);sh=min(sh,.5+9.*k/ts);if(sh<=0.)break;ts*=1.17;ts+=.012;if(w.y>4.6)break;}sh=smoothstep(0.,1.,sh);
     float fa_=smoothstep(.02,.004,fp),gr=mix(.5,f2(q.xz*26.,6),fa_),st=mix(.5,t2(vec2(q.y*22.+t2(q.xz*4.)*4.,1.)),fa_);
     vec3 ro=mix(vec3(.06,.052,.05),vec3(.25,.2,.165),st*.5+gr*.5);
     float sn=smoothstep(.54,.7,n.y+.26*(gr-.5)+.13*(q.y-1.25));
@@ -938,48 +947,36 @@ vec3 lights(vec2 p,float so){ // unscharfe Stadt hinter der Scheibe, so = Weichh
   float b=floor(p.x*3.2+S),bh=h1(vec2(b,3.))*.75;c*=1.-.4*smoothstep(.08,-.08,p.y-bh)*smoothstep(-.3,-.1,p.y);
   for(int k=0;k<5;k++){float f=float(k),z=2.1+f*1.05;vec2 q=p*z+vec2(f*7.3+S+T*.02*(f-2.),f*3.1),i=floor(q),g=fract(q)-.5,h=h2(i+f*13.);
     float yy=(i.y+.5-f*3.1)/z,r=.12+.16*h.x,d=length(g-(h-.5)*.4);
-    float w=mix(.025,.2,so),m=smoothstep(r+w*.4,r-w,d)*(.72+.38*smoothstep(r*.45,r,d));
-    float on=step(.3+.55*smoothstep(-.1,.75,yy),h1(i+31.))*smoothstep(-.75,-.25,yy);
+    float on=step(.3+.55*smoothstep(-.1,.75,yy),h1(i+31.))*smoothstep(-.75,-.25,yy),sp=step(.55,h1(i+31.))*smoothstep(.16,0.,abs(g.x-(h.x-.5)*.4))*smoothstep(-.28,-.5,p.y)*smoothstep(-1.15,-.5,p.y);
+    if(on+sp<=0.)continue;float w=mix(.025,.2,so),m=smoothstep(r+w*.4,r-w,d)*(.72+.38*smoothstep(r*.45,r,d));
     vec3 l=h.y<.46?vec3(1.,.53,.2):h.y<.62?vec3(1.,.1,.1):h.y<.76?vec3(.25,.6,1.):h.y<.84?vec3(.2,1.,.6):vec3(1.,.86,.66);
     c+=l*m*on*(.62+.12*sin(T*.5+h.x*40.))*(1.15-f*.12);
     // Spiegelung auf der nassen Strasse
-    vec2 e=vec2(abs(g.x-(h.x-.5)*.4),0);c+=l*step(.55,h1(i+31.))*smoothstep(.16,0.,e.x)*smoothstep(-.28,-.5,p.y)*smoothstep(-1.15,-.5,p.y)*.075*(.6+.8*n2(vec2(p.x*9.,p.y*34.+T)));}
+    if(sp>0.)c+=l*sp*.075*(.6+.8*n2(vec2(p.x*9.,p.y*34.+T)));}
   return c;}
-// xy = Lage im Tropfen (-1..1), z = Maske, w = freigewischte Spur
-vec4 run(vec2 u,float t){
-  float cx=floor(u.x),sh=h1(vec2(cx,3.));float vs=.12*(.6+.8*sh);vec2 q=vec2(u.x,u.y*.21+t*vs+sh*7.),i=vec2(cx,floor(q.y)),f=vec2(fract(u.x)-.5,fract(q.y)-.5);
-  float h=h1(i+9.);if(h<.38)return vec4(0);
-  float x=(h-.69)*1.05+.05*sin(u.y*4.+h*40.)*sin(u.y*1.7),ti=fract(t*vs*1.1+h*13.),y=-.34+.66*(ti<.8?ti/.8*.98:.98*(1.-smoothstep(0.,1.,(ti-.8)/.2)));
-  float r=.075+.055*h1(i+2.);vec2 d=vec2(f.x-x,(f.y-y)/.21);d.x*=1.+.55*smoothstep(-.02,r*2.1,d.y);d.y*=d.y>0.?.56:.92;
-  float m=smoothstep(r,r*.93,length(d));vec4 o=vec4(d/r,m,0.);
-  float up=smoothstep(0.,.02,f.y-y)*smoothstep(.5,-.05,f.y);o.w=up*smoothstep(r*.85,r*.6,abs(f.x-x));
-  float yy=u.y*5.5,id=floor(yy);vec2 g=vec2(f.x-x-(h1(vec2(id,cx))-.5)*.07,(fract(yy)-.5)/5.5);float rr=.038*h1(vec2(id,cx+5.))*up+1e-4,mm=smoothstep(rr,rr*.85,length(g));
-  if(mm*up>m)o=vec4(g/rr,mm,o.w);
-  return o;}
-vec4 bead(vec2 u,float z){
-  u=u*z;vec2 i=floor(u),f=fract(u)-.5,h=h2(i+z);
-  float li=fract(T*.02*(.4+h.x)+h.y*9.),r=(.08+.26*pow(h1(i+z+4.),2.))*smoothstep(0.,.1,li)*smoothstep(1.,.85,li)*step(h1(i+z+21.),z<9.?.8:z<20.?.5:.32)+1e-4;
-  vec2 d=f-(h-.5)*.62;d=rot(h.x*3.)*d;d.x*=1.+.35*h.y;d=rot(-h.x*3.)*d;
-  return vec4(d/r,smoothstep(r,r*.86,length(d)),0.);}
-vec4 pick(vec4 a,vec4 b){vec4 o=b.z>a.z?b:a;o.w=max(a.w,b.w);return o;}
+// Jeder Tropfen ist ein weiches Feld. Felder addieren sich, darum fliessen nahe Tropfen zu einem zusammen.
+// X: gezeichnete Tropfen (rg Lage mal Feld, b Feld, a freigewischte Spur), Fr: Ausschnitt dazu
+uniform vec4 Fr;
+vec4 bead(vec2 p,float o,float z){ // feiner Beschlag: nahe Tropfen nehmen ihn auf, in der Spur waechst er langsam nach
+  vec2 u=(p+o)*z;vec2 i=floor(u),f=fract(u)-.5,h=h2(i+z),e=texture2D(X,((i+.5+(h-.5)*.62)/z-o-Fr.xy)/Fr.zw).zw*2.;
+  float li=fract(T*.02*(.4+h.x)+h.y*9.),r=(.08+.2*pow(h1(i+z+4.),2.))*smoothstep(0.,.1,li)*smoothstep(1.,.85,li)*step(h1(i+z+21.),z<20.?.5:.32)*max(1.-e.x*9.-e.y,0.);
+  if(r<.01)return vec4(0);vec2 d=f-(h-.5)*.62;d=rot(h.x*3.)*d;d.x*=1.+.35*h.y;d=rot(-h.x*3.)*d/r;
+  float k=max(1.-dot(d,d)/2.1,0.);k*=k;return vec4(d*k,k,0.);}
 vec3 scene(vec2 p){
-  vec4 b=pick(bead(p,4.6),pick(bead(p+3.1,13.),bead(p+7.7,27.))),r=pick(run(p*1.75+S,T),run(p*2.9+S+5.3,T*1.2));
-  b.z*=1.-r.w;vec4 d=pick(b,r);
-  vec3 fog=lights(p,1.)*.78+vec3(.03,.034,.046);
-  fog*=.94+.12*n2(p*260.);
-  vec3 c=mix(fog,lights(p,.25)*1.08,r.w*.85);
-  // Schatten unter dem Tropfen
-  float m=d.z,l=dot(d.xy,d.xy);
+  vec4 x=texture2D(X,(p-Fr.xy)/Fr.zw)*2.;float w=min(x.w,1.);x.xy=(x.xy-.5*x.z)*4.;
+  if(x.z<.28){vec4 a=bead(p,3.1,13.),b=bead(p,7.7,27.);if(b.z>a.z)a=b;if(a.z>x.z)x=a;}
+  float len=1.449*sqrt(max(1.-sqrt(min(x.z,1.)),0.)),m=smoothstep(1.,.91,len);vec3 c=vec3(0);vec2 e=vec2(0);
+  if(m<1.){c=(lights(p,1.)*.78+vec3(.03,.034,.046))*(.94+.12*n2(p*260.));if(w>.004)c=mix(c,lights(p,.25)*1.08,w*.85);}
   if(m>0.){
-    float len=sqrt(l),bu=.42+.55*l;                      // Linse: das Bild steht auf dem Kopf
-    vec2 q=vec2(p.x*.55,-.08)-d.xy*vec2(.95,1.)*bu;
+    e=x.xy/x.z;e=mix(e,normalize(e+1e-5)*len,smoothstep(.55,1.,len));float l=dot(e,e),bu=.42+.55*l; // Linse: das Bild steht auf dem Kopf
+    vec2 q=vec2(p.x*.55,-.08)-e*vec2(.95,1.)*bu;
     vec3 k=lights(q*.8,1.)*2.1+vec3(.012,.018,.03);
     k*=mix(1.,.16,smoothstep(.55,1.02,len));
-    k+=vec3(.55,.62,.75)*smoothstep(.8,.96,len)*smoothstep(1.04,.96,len)*smoothstep(.1,-.9,d.y)*.42;
-    k+=vec3(1.,.97,.92)*smoothstep(.2,.06,length((d.xy-vec2(-.34,.46))*vec2(1.,1.5)))*.85;
+    k+=vec3(.55,.62,.75)*smoothstep(.8,.96,len)*smoothstep(1.04,.96,len)*smoothstep(.1,-.9,e.y)*.42;
+    k+=vec3(1.,.97,.92)*smoothstep(.2,.06,length((e-vec2(-.34,.46))*vec2(1.,1.5)))*.85;
     c=mix(c,k,m);}
   float lk=T*.13,lf=fract(lk),lb=F*step(.35,h1(vec2(floor(lk),S)))*exp(-lf*9.)*smoothstep(0.,.02,lf);
-  c+=vec3(.42,.52,.85)*lb*(.2+.7*fbm(p*1.6+floor(lk)))*smoothstep(-.6,.8,mix(p.y,-d.y,m));
+  c+=vec3(.42,.52,.85)*lb*(.2+.7*fbm(p*1.6+floor(lk)))*smoothstep(-.6,.8,mix(p.y,-e.y,m));
   return pow(1.-exp(-c*1.85),vec3(1.06));
 }
 </script>
@@ -997,13 +994,13 @@ vec3 scene(vec2 p){
     float k_=(float(i)+zf)/29.-1.,g_=sqrt(abs(k_)),L_=k_<0.?tm-t0:t1-tm;t=tm+L_*k_*g_;st=1.5*L_*g_/29.+.0004;vec3 q=o+d*t;float r=length(q.xz);if(r>6.2)continue;q.xz=M*q.xz;
     float hh=.045+.022*r,v=exp(-q.y*q.y/(hh*hh)),bu=exp(-length(q*vec3(1.,1.55,1.))*3.6);if(v<.012&&bu<.006)continue;
     float w=f3(q*1.15+S,3)-.44,th=atan(q.z,q.x)*2.-log(r+.12)*5.1;
-    vec2 e_=q.xz/max(r,.05);float ln_=log(r+.12)*2.55;vec2 aw=rot(-ln_)*e_;vec3 sp3=vec3(aw*2.3,r*2.6);float n=f3(sp3*1.3+vec3(7.,q.y*9.,0.),5),n_=f3(sp3*3.1+vec3(21.,q.y*14.,0.),6),ar=pow(.5+.5*cos(th+w*2.6),3.2),sp=pow(.5+.5*cos(th*2.+1.2+w*7.),3.)*.32;
+    vec2 e_=q.xz/max(r,.05);float ln_=log(r+.12)*2.55;vec2 aw=rot(-ln_)*e_;vec3 sp3=vec3(aw*2.3,r*2.6);float n_=f3(sp3*3.1+vec3(21.,q.y*14.,0.),6),ar=pow(.5+.5*cos(th+w*2.6),3.2),sp=pow(.5+.5*cos(th*2.+1.2+w*7.),3.)*.32;
     float di=exp(-r*.52)*smoothstep(6.,3.2,r)*v;
     vec3 l=mix(vec3(1.,.66,.36),vec3(.42,.62,1.),smoothstep(.5,2.3,r+w));
     e+=tr*st*l*(ar+sp+.09)*di*(.1+6.5*pow(n_,3.))*7.5;
     float hi=ar*di>.01?smoothstep(.56,.74,f3(q*5.4+33.,4))*ar:0.;e+=tr*st*vec3(1.,.1,.26)*hi*di*15.;e+=tr*st*vec3(.35,.7,1.)*pow(max(n_*1.55-.35,0.),6.)*ar*di*60.;
     e+=tr*st*vec3(1.,.7,.42)*bu*7.5;
-    float du=pow(.5+.5*cos(th+.95+w*4.2),3.)*smoothstep(.36,.6,n)*smoothstep(.2,.8,r)*smoothstep(5.6,2.,r)*exp(-q.y*q.y/(hh*hh*.35));tr*=exp(-du*st*34.);if(tr<.02)break;
+    float du=pow(.5+.5*cos(th+.95+w*4.2),3.)*smoothstep(.2,.8,r)*smoothstep(5.6,2.,r)*exp(-q.y*q.y/(hh*hh*.35));if(du>.004){du*=smoothstep(.36,.6,f3(sp3*1.3+vec3(7.,q.y*9.,0.),5));tr*=exp(-du*st*34.);if(tr<.02)break;}
   }
   c=c*tr+e;
   float tp=-o.y/d.y;if(tp>0.){vec2 g=M*(o+d*tp).xz;float r=length(g),th=atan(g.y,g.x)*2.-log(r+.12)*5.1,ar=pow(.5+.5*cos(th),2.)+.15;if(r<6.)for(int k=0;k<4;k++){float z=k==0?7.:k==1?15.:k==2?33.:70.;vec2 q=g*z,i=floor(q),h=h2(i+float(k)*7.);if(h1(i+3.)<.62)continue;float l=length(fract(q)-.5-(h-.5)*.6)/z*tp,m=pow(h1(i+9.),8.);float px=length(d.xz);
@@ -1039,7 +1036,7 @@ vec3 scene(vec2 p){
   if(B.x>.01){vec2 e=vec2(xc-lb.x,(lb.y+.75-yy)/1.5);e=rot((B.z-.5)*1.4)*e;if(e.y>0.&&e.y<1.)c+=vec3(.72,.74,1.)*B.x*arc(e,B.y*3.+1.)*smoothstep(1.,.7,e.y)*smoothstep(0.,.1,e.y)*1.5;}}
   // Berg
   float t=2.2,lt=t,h=1.;bool hit=false;
-  for(int i=0;i<130;i++){vec3 z=o+d*t;if(z.y>3.&&d.y>0.||t>24.)break;h=z.y-kv(z.xz,4);if(h<.0015*t){hit=true;break;}lt=t;t+=max(h*.56,.0065*t);}
+  for(int i=0;i<130;i++){vec3 z=o+d*t;if(z.y>3.&&d.y>0.||t>24.)break;float hu=z.y-3.5*exp(-length(z.xz)*.56)-.37;if(hu>.25){lt=t;t+=max(hu*.75,.0065*t);continue;} /* weit ueber dem Hang: ohne Rauschen weiter */h=z.y-kv(z.xz,4);if(h<.0015*t){hit=true;break;}lt=t;t+=max(h*.56,.0065*t);}
   if(hit){vec3 z=o+d*t;float e=.0016*t;float k0=kv(z.xz,8);vec3 N_=normalize(vec3(k0-kv(z.xz+vec2(e,0),8),e,k0-kv(z.xz+vec2(0,e),8)));
     vec2 L=lava(z.xz);float g_=f2(z.xz*13.,6);vec3 al=mix(vec3(.022,.02,.021),vec3(.085,.075,.07),g_)*(.6+.6*N_.y);
     vec3 l=vec3(0,3.3,-.25)-z;float ld=length(l);l/=ld;vec3 r=al*(vec3(1.,.3,.07)*max(dot(N_,l)*.8+.2,0.)*17.*fk/(1.+ld*ld*.75)+vec3(.17,.21,.34)*max(dot(N_,normalize(vec3(-.7,.5,-.6))),0.)*1.5+vec3(.022,.026,.04)+vec3(.6,.65,1.)*B.x*max(dot(N_,normalize(vec3(B.z-.5,1.,-.5))),0.)*1.6);
@@ -1328,14 +1325,15 @@ vec3 scene(vec2 p){
 
 <script id="sturm" type="x-shader">
 // Wellen aus vielen Richtungen, Kaemme ziehen die naechste Welle mit
-float wv(vec2 p,int n){float it=1.3+S,f=1.,w=1.,s=0.,ws=0.,sp=1.25;p*=.33;
-  for(int i=0;i<34;i++){if(i>=n)break;vec2 d=normalize(vec2(sin(it),cos(it))+vec2(.35,-.75)*(i<9?1.:.3));float x=dot(d,p)*f+T*sp,e=exp(sin(x)-1.),k=e*cos(x);
-    p-=d*k*w*.36;s+=e*w;ws+=w;w*=.8;f*=1.19;sp*=1.075;it+=1232.4;}
+uniform vec2 Wr[34]; // Richtungen, einmal je Szene berechnet
+float wv(vec2 p,int n){float f=1.,w=1.,s=0.,ws=0.,sp=1.25;p*=.33;
+  for(int i=0;i<34;i++){if(i>=n)break;vec2 d=Wr[i];float x=dot(d,p)*f+T*sp,e=exp(sin(x)-1.),k=e*cos(x);
+    p-=d*k*w*.36;s+=e*w;ws+=w;w*=.8;f*=1.19;sp*=1.075;}
   return s/ws;}
 // xy Neigung, z Hoehe: alles in einem Durchgang
-vec3 wn(vec2 p,int n){float it=1.3+S,f=1.,w=1.,s=0.,ws=0.,sp=1.25;vec2 g=vec2(0);p*=.33;
-  for(int i=0;i<34;i++){if(i>=n)break;vec2 d=normalize(vec2(sin(it),cos(it))+vec2(.35,-.75)*(i<9?1.:.3));float x=dot(d,p)*f+T*sp,e=exp(sin(x)-1.),k=e*cos(x);
-    p-=d*k*w*.36;s+=e*w;g+=d*k*f*w;ws+=w;w*=.8;f*=1.19;sp*=1.075;it+=1232.4;}
+vec3 wn(vec2 p,int n){float f=1.,w=1.,s=0.,ws=0.,sp=1.25;vec2 g=vec2(0);p*=.33;
+  for(int i=0;i<34;i++){if(i>=n)break;vec2 d=Wr[i];float x=dot(d,p)*f+T*sp,e=exp(sin(x)-1.),k=e*cos(x);
+    p-=d*k*w*.36;s+=e*w;g+=d*k*f*w;ws+=w;w*=.8;f*=1.19;sp*=1.075;}
   return vec3(g*.33,s)/ws;}
 #define AMP 4.6
 vec3 bolt(){float k=T*.21,i=floor(k),f=fract(k),on=step(.3,h1(vec2(i,S)));float fl=exp(-f*13.)+.6*exp(-abs(f-.07)*60.)+.35*exp(-abs(f-.13)*70.);
@@ -2533,14 +2531,13 @@ function pass(src,dst,mode,qx,qy,V=[0,0,1,1],w=cv.width,h=cv.height){
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,src.t);gl.uniform1i(u.X,0);
   gl.uniform2f(u.P,1/w,1/h);gl.uniform2f(u.Q,qx,qy);gl.uniform1f(u.M,mode);gl.uniform4f(u.V,...V);gl.uniform1f(u.G,Math.random());
   gl.uniform2f(u.B,src.w,src.h);gl.uniform1i(u.Y,0);gl.uniform1i(u.W,0); // sonst laege das Ziel zugleich als Quelle an
-  if(mode===2){const st=new Date().getHours();themen(u);gl.uniform1f(u.mF,faerb);gl.uniform1f(u.mS,pref.satt/100);const pk=pref.ruhig?0:puls.b*kraftM();gl.uniform1f(u.mW,wetterK);gl.uniform1f(u.mA,wetterA);gl.uniform1f(u.mU,wetterZ);gl.uniform3f(u.mT,...licht());gl.uniform1f(u.mH,(1+.24*pk)*pref.hell/100*(pref.nachtdunkel&&(st>=22||st<6)?.42:1));gl.uniform1f(u.mL,(pref.schein/100+.25*pk)*(1+1.7*pk));gl.uniform1f(u.mK,pref.korn/100);gl.uniform1i(u.Y,2);gl.uniform1i(u.W,3);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,buf.b2.t);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,buf.c2.t);gl.activeTexture(gl.TEXTURE0)}
+  if(mode===2){const st=new Date().getHours();themen(u);gl.uniform1f(u.mF,faerb);gl.uniform1f(u.mS,pref.satt/100);const pk=pref.ruhig?0:puls.b*kraftM();gl.uniform1f(u.mW,wetterK);gl.uniform1f(u.mA,wetterA);gl.uniform1f(u.mU,wetterZ);gl.uniform3f(u.mT,...licht());gl.uniform1f(u.mH,(1+.24*pk)*pref.hell/100*(pref.nachtdunkel&&(st>=22||st<6)?.42:1));gl.uniform1f(u.mL,(pref.schein/100+.25*pk)*(1+1.7*pk));gl.uniform1f(u.mK,pref.korn/100);gl.uniform1i(u.Y,2);gl.uniform1i(u.W,3);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,buf.b1.t);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,buf.c1.t);gl.activeTexture(gl.TEXTURE0)}
   gl.drawArrays(gl.TRIANGLES,0,3);
 }
 function glow(a){ // Lichtschein in zwei Groessen
   const w=Math.max(2,Math.min(960,cv.width>>2)),h=Math.max(2,Math.round(w*cv.height/cv.width)),b1=target('b1',w,h),b2=target('b2',w,h),x=Math.max(2,w>>2),y=Math.max(2,h>>2),c1=target('c1',x,y),c2=target('c2',x,y);
   pass(a,b1,0,1/w/3,1/h/3);pass(b1,b2,1,1/w,0);pass(b2,b1,1,0,1/h);pass(b1,b2,1,1.6/w,0);pass(b2,b1,1,0,1.6/h);
   pass(b1,c1,1,1/w,1/h);pass(c1,c2,1,1.3/x,0);pass(c2,c1,1,0,1.3/y);pass(c1,c2,1,2.4/x,0);pass(c2,c1,1,0,2.4/y);
-  pass(b1,b2,1,0,0);pass(c1,c2,1,0,0);
 }
 function make(s){
   {
@@ -2557,7 +2554,7 @@ function ready(s){
     if(!gl.isContextLost()){s.bad=true;console.error(s.id,gl.getShaderInfoLog(s.sh[1]))}
     return false;
   }
-  s.u={};for(const n of ['P','B','Q','V','M','G','Y','W','R','T','A','S','Z','D','O','N','X','U','Ub','H','cA','cB','cC','cD','F','K','mF','mS','mH','mL','mK','mW','mA','mU','mT','Wd','Fx','Fc','Fr','Kz'])s.u[n]=gl.getUniformLocation(s.p,n);
+  s.u={};for(const n of ['P','B','Q','V','M','G','Y','W','R','T','A','S','Z','D','O','N','X','U','Ub','H','cA','cB','cC','cD','F','K','mF','mS','mH','mL','mK','mW','mA','mU','mT','Wd','Fx','Fc','Fr','Kz','Wr'])s.u[n]=gl.getUniformLocation(s.p,n);
   return true;
 }
 const themen=u=>['cA','cB','cC','cD'].forEach((n,i)=>u[n]&&gl.uniform3f(u[n],...farbe[i]));
@@ -2573,7 +2570,7 @@ function show(i,fern){
 const LONG=()=>{const m=gl.getParameter(gl.MAX_VIEWPORT_DIMS);return Math.min(m[0],m[1],gl.getParameter(gl.MAX_TEXTURE_SIZE))};
 let maxLong=0,goal=1,done=0;
 function put(l,w,h,ox,oy,a,z,A){ // eine Szene mit Versatz ox,oy zeichnen
-  const fk=l.s.id==='silvester',fs=l.s.id==='kamin'&&stroemung(l);if(fk)feuerBild(l,w,h);
+  const fk=l.s.id==='silvester',fs=l.s.id==='kamin'&&stroemung(l),tr=l.s.id==='regen';if(fk)feuerBild(l,w,h);if(tr)tropfenBild(l,w,h,z);
   const u=l.s.u;gl.useProgram(l.s.p);gl.uniform1i(u.N,1);gl.uniform1i(u.H,5);gl.uniform1i(u.U,4);themen(u);gl.uniform1f(u.F,pref.ruhig?0:1);gl.uniform1f(u.K,ueberA);if(l.s.id==='bild'){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,l.s.stex||null);gl.uniform2f(u.D,...(l.s.groesse||[16,9]))}else if(l.s.foto){if(!l.s.stex)fotoLaden(l.s);gl.uniform1i(u.Ub,6);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,l.s.stex||leer());gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,l.s.stex2||leer())}else if(l.s.still){if(!l.s.stex)festbild(l.s);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,l.s.stex)}if(l.s.jz!==undefined)gl.uniform2f(u.D,l.s.jz,0);gl.uniform1i(u.X,0);gl.activeTexture(gl.TEXTURE0);
   if(l.s.px){
     if(!l.s.tex){l.s.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,l.s.tex);for(const k of ['MIN_FILTER','MAG_FILTER'])gl.texParameteri(gl.TEXTURE_2D,gl['TEXTURE_'+k],gl.NEAREST);for(const k of ['WRAP_S','WRAP_T'])gl.texParameteri(gl.TEXTURE_2D,gl['TEXTURE_'+k],gl.CLAMP_TO_EDGE)}
@@ -2593,10 +2590,11 @@ function put(l,w,h,ox,oy,a,z,A){ // eine Szene mit Versatz ox,oy zeichnen
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,ac);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
     }
   }
-  if(fk){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,buf.f.t);feuerWerte(l)}if(l.s.id==='kamin'){gl.uniform2f(u.D,fs?1:0,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,fs||leer())}gl.uniform3f(u.Kz,...kamera(l));
+  if(fk){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,buf.f.t);feuerWerte(l)}if(tr){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,buf.tr.t);gl.uniform4f(u.Fr,...l.s.fr)}if(u.Wr)gl.uniform2fv(u.Wr,wellen(l));if(l.s.id==='kamin'){gl.uniform2f(u.D,fs?1:0,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,fs||leer())}gl.uniform3f(u.Kz,...kamera(l));
   gl.uniform2f(u.R,w,h);gl.uniform3f(u.Wd,...(l.s.px||l.s.id==='bild'?[0,0,1]:wandMass()));gl.uniform2f(u.O,ox,oy);gl.uniform1f(u.T,l.t);gl.uniform1f(u.S,l.seed);gl.uniform1f(u.Z,z);gl.uniform1f(u.A,a);
   // k-te Abtastung mit Gewicht 1/k mitteln, sonst normale Deckkraft
   if(A<1){gl.blendColor(0,0,0,A);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA)}else gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  if(A<1||a<1)gl.enable(gl.BLEND);else gl.disable(gl.BLEND); // deckendes Bild: nichts zu verrechnen
   gl.drawArrays(gl.TRIANGLES,0,3);
 }
 const UEBER=['portal','weich','glut','klinge','kacheln','tinte'];
@@ -2632,10 +2630,10 @@ const more=()=>{cancelAnimationFrame(pend);pend=requestAnimationFrame(()=>{pend=
 function tell(w,h){const i_=$('info');if(i_)i_.textContent=`${w} × ${h}, ${done===1?'1 Abtastung':done+' Abtastungen'} pro Bildpunkt`+(pref.q===7680&&done*Math.max(w,h)**2>=.97*7680**2?' (volles 8K)':paused&&done<goal?' …':'')}
 // ---------- Regler: haelt das Bild fluessig und holt dabei die hoechste Bildguete heraus ----------
 let iv=16.7,rs=[],hak=0,gz=[],probe=null,lk='',ltr=[],kraft=0,gelernt={}; // iv: Abstand zweier Bilder des Bildschirms in ms
-const GEW={baum:75,baum1:75,baum2:75,baum3:75,baum4:75,kamin:60,kerzen:70,aquarium:70,koi:90,wasserfall:150,silvester:70,weihnacht:70,laternen:60,fruehling:60,sommer:80,herbst:60,halloween:70,zelle:70,ruinen:182,drache:107,duell:50,mech:35,rennen:6,sturm:270,galaxie:270,polar:196,wolken:208,gipfel:193,vulkan:179,loch:126,lichtwellen:117,gravbahn:111,orbit:98,komet:95,klinge:85,lavalampe:77,aura:66,raser:66,wuerfel:55,neon:42,tiefsee:32,seide:24,fluss:22,regen:19,arcade:13,kaleido:12,warp:8,ritter:6,bild:10};
+const GEW={baum:75,baum1:75,baum2:75,baum3:75,baum4:75,kamin:60,kerzen:70,aquarium:70,koi:90,wasserfall:150,silvester:70,weihnacht:70,laternen:60,fruehling:60,sommer:80,herbst:60,halloween:70,zelle:70,ruinen:182,drache:107,duell:50,mech:35,rennen:6,sturm:245,galaxie:230,polar:172,wolken:208,gipfel:170,vulkan:140,loch:126,lichtwellen:117,gravbahn:111,orbit:98,komet:95,klinge:85,lavalampe:77,aura:66,raser:66,wuerfel:55,neon:42,tiefsee:32,seide:24,fluss:22,regen:12,arcade:13,kaleido:12,warp:8,ritter:6,bild:10};
 const aufwand=x=>x[0]*x[0]*x[1]; // Aufwand einer Stufe [Groesse, Abtastungen, jedes wievielte Bild]
 function leiter(){ // alle Stufen von sparsam bis bestmoeglich, bei neuem Bildschirm oder neuer Qualitaet neu
-  const zmin=Math.max(1,Math.ceil(6.4/iv)),z=Math.max(zmin,Math.ceil(9.5/iv)),key=[innerWidth,innerHeight,devicePixelRatio,pref.q,goal,z,zmin,2].join();
+  const zmin=Math.max(1,Math.ceil(6.4/iv)),z=Math.max(zmin,Math.ceil(9.5/iv)),key=[innerWidth,innerHeight,devicePixelRatio,pref.q,goal,z,zmin,3].join();
   if(key===lk)return ltr;
   const alt=pref.lauf&&pref.lauf.k===key?pref.lauf:null;lk=key;kraft=alt?alt.kraft:0;gelernt=alt?{...alt.s}:{};
   const gr=Math.min(Math.max(innerWidth,innerHeight)*devicePixelRatio,pref.q||1e9);
@@ -2988,6 +2986,81 @@ function listenTab(P){
 async function listeTeilen(l,P){const u=(kannSpeichern?location.origin+location.pathname:'https://afk.pr1m3.de/')+'#liste='+packen(listeSauber(l));try{await navigator.clipboard.writeText(u);melde('Link kopiert.')}catch{const i=el('input',{type:'text',readOnly:true,value:u,'aria-label':'Link zur Liste'});P.append(el('p',{},i));i.select()}}
 
 // ---------- Mehrere Bildschirme: alle Fenster zeigen Ausschnitte eines gemeinsamen Bildes ----------
+function wellen(l){if(l.wr)return l.wr;const a=l.wr=new Float32Array(68);for(let i=0;i<34;i++){const t=1.3+l.seed+1232.4*i,k=i<9?1:.3,x=Math.sin(t)+.35*k,y=Math.cos(t)-.75*k,n=Math.hypot(x,y)||1;a[i*2]=x/n;a[i*2+1]=y/n}return a} // Laufrichtungen fuer Sturm auf See
+// ---------- Gewitterregen: Tropfen laufen, beruehren sich und werden zu einem ----------
+// Gerechnet wird in festen Schritten mit eigenem Zufall, damit alle Fenster eines gemeinsamen Bildes dasselbe zeigen
+const TDT=1/30,TSPUR=8,auf=v=>v>0?v*.25:v; // auf: nach oben nur traege, Wasser laeuft abwaerts
+const TVS=`attribute vec4 a,z;varying vec2 q;varying vec4 k;uniform vec4 V;void main(){q=a.zw;k=z;gl_Position=vec4((a.xy-V.xy)/V.zw*2.-1.,0,1);}`;
+const TFS=`precision highp float;varying vec2 q;varying vec4 k;
+void main(){ // k: Art, Form, Streckung, Staerke
+  if(k.x>.5){gl_FragColor=vec4(0,0,0,smoothstep(1.,.62,abs(q.x))*k.w*.5);return;}
+  vec2 d=q;float s=k.z;d.x*=1.+s*.55*smoothstep(-.1,1.9,d.y);d.y*=d.y>0.?mix(1.,.56,s):mix(1.,.94,s);
+  float w=atan(d.y,d.x+1e-5),u=1.-s;d*=1.+u*(.06*sin(2.*w+k.y*6.28)+.032*sin(3.*w+k.y*41.));
+  float f=max(1.-dot(d,d)/2.1,0.);f*=f;gl_FragColor=vec4((d*.25+.5)*f,f,0.)*.5;}`;
+let tp_=null;
+function tropfenFeld(w,h){ // halbe Breite und Hoehe der ganzen Scheibe
+  if(wandAktiv()){const A=[wandRect(),...[...wandAndere.values()].map(a=>a.r)],W=Math.max(...A.map(a=>a[0]+a[2]))-Math.min(...A.map(a=>a[0])),H=Math.max(...A.map(a=>a[1]+a[3]))-Math.min(...A.map(a=>a[1])),M=Math.min(H,W*1.35);return [W/M+.25,H/M+.25]}
+  const M=Math.min(h,w*1.35);return [w/M+.25,h/M+.25]}
+function scheibe(l,X,Y,wand){ // neue Scheibe mit Tropfen
+  let z=Math.floor(l.seed*1e6)%2147483646+1;const s={X,Y,D:[],L:[],z:()=>(z=z*48271%2147483647)/2147483647,n:Math.floor((wand?18:l.t-2.5)/TDT)};
+  for(let i=Math.round(X*Y*4*40);i--;)neuerTropfen(s,1);return s}
+function neuerTropfen(s,g,x,y,r){
+  const z=s.z,d={x:x??(z()*2-1)*s.X,y:y??(z()*2-1)*s.Y,r:r??.011+.047*z()**2.6,g,vx:0,vy:0,f:z(),k:.046+.016*z(),s:0,w:0,wt:0,l:null,ab:.05,weg:false};s.D.push(d);return d}
+function tropfenSchritt(s){
+  const {D,X,Y,z}=s,t=++s.n*TDT,C=.22,nx=Math.ceil(2*X/C)+4,ny=Math.ceil(2*Y/C)+5;if(s.nx!==nx||s.ny!==ny){s.nx=nx;s.ny=ny;s.G=Array.from({length:nx*ny},()=>[])}const G=s.G;for(const g of G)g.length=0;
+  // Regen: neue Tropfen, ab und zu ein schwerer, der gleich laeuft
+  const soll=X*Y*4*40;if(D.length<soll*1.5&&z()<(D.length<soll?.9:.3))neuerTropfen(s,0);if(z()<X*.02)neuerTropfen(s,0,undefined,Y*(1-1.3*z()**1.6),.056+.02*z());
+  for(const d of D){
+    d.g=Math.min(1,d.g+TDT*5);d.w*=1-TDT*3.2;d.wt+=TDT*13;
+    const lauf=d.r>d.k||d.vy>.03&&d.r>d.k*.72;let v=0;
+    if(lauf){const h=.5+.5*Math.sin(t*(.9+d.f)+d.f*40)*Math.sin(t*2.3+d.f*90);v=Math.min(1.5,(d.r/d.k-.62)*(.12+.95*h*h))}
+    d.vy+=(v-d.vy)*Math.min(1,TDT*(v>d.vy?3.5:7));if(d.vy<.004)d.vy=0;
+    const wx=d.vy*.34*Math.sin(d.y*7+d.f*50)*Math.sin(d.y*2.3+d.f*9);d.vx+=(wx-d.vx)*.3;
+    d.zx=d.zy=0;d.s+=(Math.min(1,d.vy*3.2)-d.s)*.14;
+    if(d.vy>0){const weg=d.vy*TDT;d.r*=1-weg*.16;d.ab-=weg;
+      if(!d.l||!d.l.p.length||Math.abs(d.l.p[d.l.p.length-1][1]-d.y)>.03){if(!d.l){d.l={p:[],d};s.L.push(d.l)}d.l.p.push([d.x,d.y,d.r*.86,t])}
+      if(d.ab<0&&D.length<soll*2){d.ab=.05+.13*z();const r=.0045+.009*z()**2;d.r=Math.cbrt(Math.max(d.r**3-r**3,1e-9));const n=neuerTropfen(s,.3,d.x+(z()-.5)*d.r*.7,d.y+d.r*2.1+r,r);n.ab=9}
+    }else{d.r*=1-TDT*(d.r<.014?.035:.006);if(d.l&&d.r<d.k*.7){d.l.d=null;d.l=null}}
+    if(d.r<.0038||d.y<-Y-.12||Math.abs(d.x)>X+.12)d.weg=true;
+    if(d.weg)continue;d.c=Math.max(1,Math.min(nx-2,Math.floor((d.x+X)/C)+1))+nx*Math.max(1,Math.min(ny-2,Math.floor((d.y+Y)/C)+2));G[d.c].push(d);
+  }
+  // Beruehrung: die Oberflaechenspannung zieht beide zusammen, der groessere nimmt das Wasser auf
+  for(const a of D)if(!a.weg)for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){for(const b of G[a.c+i+j*nx]){
+    if(a.weg||b===a||b.weg||b.r>a.r||b.r===a.r&&b.f>=a.f)continue;const dx=b.x-a.x,dy=b.y-a.y,e2=dx*dx+dy*dy;if(e2>.0676)continue;const e=Math.sqrt(e2),nah=a.r*a.g+b.r*b.g,ho=dy>0?1+a.s*.55*(1-Math.min(1,Math.abs(dx)/a.r)):1;if(e>nah*1.34*ho)continue;
+    const ma=a.r**3,mb=b.r**3,m=ma+mb,zug=Math.min(e,TDT*(.1+2.6*a.r+a.vy*1.2)*(1.3-.6*Math.min(1,e/nah)))/(e||1);
+    a.zx+=dx*zug*mb/m;a.zy+=auf(dy*zug*mb/m);b.zx-=dx*zug*ma/m;b.zy+=auf(-dy*zug*ma/m);
+    if(e+b.r<a.r*1.06||e<a.r*.1){ // ganz verschmolzen
+      const gr=b.r/a.r;a.px=(a.px||0)+dx*mb/m;a.py=(a.py||0)+auf(dy*mb/m);a.zr=(a.zr||0)+mb;b.weg=true;if(gr>.3){a.w=Math.min(.2,a.w+.17*gr);a.wt=0}a.vy=Math.max(a.vy,b.vy*mb/m)}
+    else{const f=mb*(1-Math.exp(-TDT*(1.6+7*Math.max(0,1-e/nah))));a.zr=(a.zr||0)+f;b.r=Math.cbrt(mb-f)}
+  }}
+  let o=0;for(const d of D){if(d.weg){if(d.l)d.l.d=null;continue}
+    if(d.zr){const n=Math.min(d.zr,d.r**3*.16+2e-7);d.r=Math.cbrt(d.r**3+n);d.zr-=n;if(d.zr<1e-9)d.zr=0} // Wasser fliesst weich nach
+    if(d.px||d.py){d.zx+=d.px*.18;d.zy+=d.py*.18;d.px*=.82;d.py*=.82}
+    d.x+=d.vx*TDT+d.zx;d.y+=-d.vy*TDT+d.zy;D[o++]=d}D.length=o;
+  for(const L of s.L)while(L.p.length&&t-L.p[0][3]>TSPUR)L.p.shift();s.L=s.L.filter(L=>L.p.length||L.d&&!L.d.weg&&L.d.l===L);
+}
+function tropfenBild(l,w,h,z){ // alle Tropfen und Spuren als Felder in ein eigenes Bild
+  const wa=wandAktiv(),[X,Y]=tropfenFeld(w,h),key=wa?[l.seed,X.toFixed(3),Y.toFixed(3)].join():'';let s=l.tr;
+  if(!s||s.key!==key||l.t<s.n*TDT-.1||!wa&&l.t-s.n*TDT>6){s=l.tr=scheibe(l,X,Y,wa);s.key=key}s.X=X;s.Y=Y;
+  const M=Math.min(h,w*1.35),[wx,wy,wz]=wandMass(),f=wz*Math.max(1,z),V=[wx*f-w/M*f-.05,wy*f-h/M*f-.05,2*w/M*f+.1,2*h/M*f+.1],mark=[l.t,w,h,...V].join();
+  if(l.s.own===l&&l.s.trm===mark&&buf.tr)return;
+  const ziel=Math.floor(l.t/TDT),ende=performance.now()+(wa?14:1e9);while(s.n<ziel&&performance.now()<ende)tropfenSchritt(s);
+  const rest=Math.max(0,Math.min(TDT,l.t-s.n*TDT)),t=l.t,fb=gl.getParameter(gl.FRAMEBUFFER_BINDING),vp=gl.getParameter(gl.VIEWPORT);
+  if(!tp_||tp_.g!==gl||!gl.isProgram(tp_.p)){const p=gl.createProgram();for(const [y,q] of [[gl.VERTEX_SHADER,TVS],[gl.FRAGMENT_SHADER,TFS]]){const e=gl.createShader(y);gl.shaderSource(e,q);gl.compileShader(e);if(!gl.getShaderParameter(e,gl.COMPILE_STATUS)&&!gl.isContextLost())console.error('tropfen',gl.getShaderInfoLog(e));gl.attachShader(p,e)}
+    gl.bindAttribLocation(p,0,'a');gl.bindAttribLocation(p,1,'z');gl.linkProgram(p);tp_={g:gl,p,V:gl.getUniformLocation(p,'V'),b:gl.createBuffer(),d:new Float32Array(48*2048)}}
+  let o=0,D=tp_.d;const v=(x,y,u,w_,a,b,c,e)=>{D[o++]=x;D[o++]=y;D[o++]=u;D[o++]=w_;D[o++]=a;D[o++]=b;D[o++]=c;D[o++]=e},platz=()=>{if(o+48>D.length){const n=new Float32Array(D.length*2);n.set(D);D=tp_.d=n}};
+  for(const L of s.L){const P=L.p,d=L.d,n=P.length+(d?1:0);let a=null; // Spur als Band
+    for(let i=0;i<n;i++){const q=i<P.length?P[i]:[d.x+d.vx*rest,d.y-d.vy*rest,d.r*.86,t],u=Math.max(0,1-(t-q[3])/TSPUR),b=[q[0],q[1],q[2],u*(2-u)];
+      if(a){platz();v(a[0]-a[2],a[1],-1,0,1,0,0,a[3]);v(a[0]+a[2],a[1],1,0,1,0,0,a[3]);v(b[0]-b[2],b[1],-1,0,1,0,0,b[3]);v(b[0]-b[2],b[1],-1,0,1,0,0,b[3]);v(a[0]+a[2],a[1],1,0,1,0,0,a[3]);v(b[0]+b[2],b[1],1,0,1,0,0,b[3])}a=b}}
+  for(const d of s.D){const x=d.x+d.vx*rest,y=d.y-d.vy*rest,g=d.r*(d.g*(2-d.g)),c=d.w*Math.cos(d.wt),rx=g*(1+c),ry=g*(1-c),e=1.62,o_=e+d.s*1.15;if(x+rx*2<V[0]||x-rx*2>V[0]+V[2]||y+ry*3<V[1]||y-ry*2>V[1]+V[3])continue;
+    platz();const l_=x-rx*e,r_=x+rx*e,u_=y-ry*e,h_=y+ry*o_;v(l_,u_,-e,-e,0,d.f,d.s,0);v(r_,u_,e,-e,0,d.f,d.s,0);v(l_,h_,-e,o_,0,d.f,d.s,0);v(l_,h_,-e,o_,0,d.f,d.s,0);v(r_,u_,e,-e,0,d.f,d.s,0);v(r_,h_,e,o_,0,d.f,d.s,0)}
+  const k=Math.min(1,2560/Math.max(w,h)),b=target('tr',Math.max(2,Math.round(w*k)),Math.max(2,Math.round(h*k)));
+  gl.bindFramebuffer(gl.FRAMEBUFFER,b.f);gl.viewport(0,0,b.w,b.h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(tp_.p);gl.uniform4f(tp_.V,...V);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.enableVertexAttribArray(1);gl.bindBuffer(gl.ARRAY_BUFFER,tp_.b);gl.bufferData(gl.ARRAY_BUFFER,D.subarray(0,o),gl.DYNAMIC_DRAW);
+  gl.vertexAttribPointer(0,4,gl.FLOAT,false,32,0);gl.vertexAttribPointer(1,4,gl.FLOAT,false,32,16);gl.drawArrays(gl.TRIANGLES,0,o/8);
+  gl.disableVertexAttribArray(1);gl.bindBuffer(gl.ARRAY_BUFFER,dreieck);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(...vp);l.s.own=l;l.s.trm=mark;l.s.fr=V;
+}
 const wandId=Math.random().toString(36).slice(2),wandSeit=Date.now(),wandAndere=new Map();let wandKanal=null,wandZ=0,wandSoll=null;
 const wandRect=()=>[screenX+(outerWidth-innerWidth)/2,screenY+Math.max(0,outerHeight-innerHeight-(outerWidth-innerWidth)/2),innerWidth,innerHeight];
 const wandAktiv=()=>!!(pref.wand&&wandKanal&&wandAndere.size);
